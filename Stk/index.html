@@ -23,10 +23,10 @@
         .event-title { font-size: 2.8rem; font-weight: bold; color: #ffffff; line-height: 1.2; }
         .event-room { font-size: 1.8rem; color: #000000; font-weight: bold; background-color: #ffa500; padding: 6px 20px; border-radius: 8px; text-transform: uppercase; box-shadow: 0 4px 8px rgba(0,0,0,0.2); width: fit-content; }
         
-        /* 🔥 Cambio: Color de la hora en blanco puro (#ffffff) */
+        /* 🔥 Color de la hora en blanco puro */
         .event-time { font-size: 3.5rem; font-weight: 800; color: #ffffff; background-color: #0b192f; padding: 15px 35px; border-radius: 10px; border: 3px solid #0056b3; white-space: nowrap; text-align: center; display: flex; flex-direction: column; justify-content: center; min-width: 220px; }
         
-        /* 🔥 Cambio: Color del día/mes en blanco puro (#ffffff) */
+        /* 🔥 Color del día/mes en blanco puro */
         .event-day-label { font-size: 1.3rem; color: #ffffff; text-transform: uppercase; font-weight: bold; margin-bottom: 4px; letter-spacing: 1px; }
         
         .badge-en-curso { color: #ff4a4a !important; animation: pulse 2s infinite; }
@@ -125,6 +125,9 @@
 
                 const ahoraChile = new Date(new Date().toLocaleString("en-US", {timeZone: "America/Santiago"}));
                 const hoyChileString = ahoraChile.toLocaleDateString('sv-SE'); 
+                
+                // 🚀 EXTRAEMOS EL MES ACTUAL: Toma los primeros 7 caracteres (Ej: "2026-06")
+                const mesActualString = hoyChileString.substring(0, 7);
 
                 const listaProcesada = [];
 
@@ -171,7 +174,8 @@
 
                 if (modoVistaSemanas) {
                     tituloSeccion.innerText = "PRÓXIMOS EVENTOS";
-                    muestraFinal = listaProcesada.filter(ev => !ev.esHoy && ev.fechaStr > hoyChileString);
+                    // 🚀 FILTRO APLICADO: Solo muestra si no es hoy, si es futuro, y si además PERTENECE AL MES ACTUAL
+                    muestraFinal = listaProcesada.filter(ev => !ev.esHoy && ev.fechaStr > hoyChileString && ev.fechaStr.startsWith(mesActualString));
                 } else {
                     tituloSeccion.innerText = "EVENTOS DE HOY";
                     muestraFinal = listaProcesada.filter(ev => ev.esHoy);
@@ -179,11 +183,13 @@
 
                 if (muestraFinal.length === 0 && !modoVistaSemanas) {
                     tituloSeccion.innerText = "PRÓXIMOS EVENTOS";
-                    muestraFinal = listaProcesada.filter(ev => !ev.esHoy && ev.fechaStr > hoyChileString);
+                    // 🚀 FILTRO APLICADO ACÁ TAMBIÉN
+                    muestraFinal = listaProcesada.filter(ev => !ev.esHoy && ev.fechaStr > hoyChileString && ev.fechaStr.startsWith(mesActualString));
                 }
 
+                // Si después de filtrar por mes no hay nada, mostramos el mensaje de pantalla vacía
                 if (muestraFinal.length === 0) {
-                    container.innerHTML = '<div class="no-events">No hay más eventos programados</div>';
+                    container.innerHTML = '<div class="no-events">No hay más eventos programados para este mes</div>';
                     container.classList.add('fade-in');
                     modoVistaSemanas = !modoVistaSemanas;
                     rotationTimeout = setTimeout(siguientePantalla, 8000);
@@ -206,7 +212,7 @@
                             const nombreDia = d.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '');
                             const numDia = d.getDate();
                             
-                            // 🔥 Cambio: Sacamos el MES y lo agregamos en mayúscula al final
+                            // Extrae el mes para mostrarlo
                             const nombreMes = d.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '').toUpperCase();
                             
                             etiquetaDia = `${nombreDia.charAt(0).toUpperCase() + nombreDia.slice(1)} ${numDia} ${nombreMes}`;
