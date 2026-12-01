@@ -35,24 +35,30 @@ module.exports = async (req, res) => {
         const tokenData = await tokenRes.json();
         const accessToken = tokenData.access_token;
 
-        // 2. Traer datos desde SharePoint apuntando a la lista 'lista calen'
-        const graphUrl = `https://graph.microsoft.com/v1.0/sites/ugmchile.sharepoint.com:/sites/Calen:/lists/lista%20calen/items?expand=fields&$top=100`;
+        // 2. Traer TODOS los datos desde SharePoint apuntando a la lista 'lista calen' (sin corte de 100)
+        let nextUrl = `https://graph.microsoft.com/v1.0/sites/ugmchile.sharepoint.com:/sites/Calen:/lists/lista%20calen/items?expand=fields&$top=999`;
+        let rawItems = [];
 
-        const graphRes = await fetch(graphUrl, {
-            method: 'GET',
-            headers: { 
-                'Authorization': `Bearer ${accessToken}`,
-                'Accept': 'application/json'
+        while (nextUrl) {
+            const graphRes = await fetch(nextUrl, {
+                method: 'GET',
+                headers: { 
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!graphRes.ok) {
+                const errText = await graphRes.text();
+                throw new Error(`Microsoft Graph respondió: ${errText}`);
             }
-        });
-
-        if (!graphRes.ok) {
-            const errText = await graphRes.text();
-            throw new Error(`Microsoft Graph respondió: ${errText}`);
+            
+            const graphData = await graphRes.json();
+            if (graphData.value) {
+                rawItems = rawItems.concat(graphData.value);
+            }
+            nextUrl = graphData['@odata.nextLink'] || null;
         }
-        
-        const graphData = await graphRes.json();
-        const rawItems = graphData.value || [];
 
         // Capturar fecha de hoy en Santiago de Chile (YYYY-MM-DD)
         const hoyChile = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }); 
@@ -104,7 +110,7 @@ module.exports = async (req, res) => {
         // Ordenamiento cronológico antes de enviar el paquete completo
         eventosProcesados.sort((a, b) => `${a.fechaStr}T${a.hora}`.localeCompare(`${b.fechaStr}T${b.hora}`));
 
-        res.setHeader('Cache-Control', 'no-shadow, no-store, must-revalidate');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         return res.status(200).json(eventosProcesados);
 
     } catch (error) {
